@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trò chơi XO</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/feather-icons"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+
+    body {
+      font-family: 'Poppins', system-ui, sans-serif;
+    }
+
+    .game-cell {
+      transition: all 0.3s ease;
+    }
+
+    .game-cell:hover {
+      transform: scale(1.05);
+    }
+
+    .gradient-bg {
+      background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+    }
+
+    .pulse-animation {
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% {
+        transform: scale(1);
+      }
+
+      50% {
+        transform: scale(1.05);
+      }
+
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    .winner-cell {
+      background-color: #bbf7d0 !important;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col bg-gray-100">
+  <!-- Main Container -->
+  <div class="flex-1 flex flex-col items-center justify-center p-4">
+    <!-- Tiêu đề trò chơi -->
+    <div class="text-center mb-6 sm:mb-8">
+      <h1 class="text-3xl sm:text-5xl font-bold text-gray-800 mb-2">Trò chơi XO</h1>
+      <p class="text-gray-600 text-sm sm:text-base">Phiên bản hiện đại của trò chơi cổ điển</p>
+    </div>
+
+    <!-- Chọn chế độ chơi -->
+    <div id="mode-selection" class="w-full max-w-sm sm:max-w-md bg-white rounded-xl shadow-lg overflow-hidden">
+      <div class="gradient-bg p-4 sm:p-6 text-white">
+        <h2 class="text-xl sm:text-2xl font-bold">Chọn chế độ chơi</h2>
+        <p class="opacity-90 text-sm sm:text-base">Hãy chọn đối thủ của bạn</p>
+      </div>
+
+      <div class="p-4 sm:p-6">
+        <div class="space-y-4">
+          <button onclick="startGame('player')"
+            class="w-full flex items-center justify-between p-3 sm:p-4 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-colors">
+            <div class="flex items-center">
+              <div
+                class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-indigo-100 flex items-center justify-center mr-3 sm:mr-4">
+                <i data-feather="users" class="text-indigo-600"></i>
+              </div>
+              <div>
+                <h3 class="font-semibold text-gray-800 text-sm sm:text-base">Người chơi vs Người chơi</h3>
+                <p class="text-xs sm:text-sm text-gray-600">Chơi cùng bạn bè</p>
+              </div>
+            </div>
+            <i data-feather="chevron-right" class="text-gray-400"></i>
+          </button>
+
+          <button onclick="startGame('computer')"
+            class="w-full flex items-center justify-between p-3 sm:p-4 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-colors">
+            <div class="flex items-center">
+              <div
+                class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-indigo-100 flex items-center justify-center mr-3 sm:mr-4">
+                <i data-feather="cpu" class="text-indigo-600"></i>
+              </div>
+              <div>
+                <h3 class="font-semibold text-gray-800 text-sm sm:text-base">Người chơi vs Máy tính</h3>
+                <p class="text-xs sm:text-sm text-gray-600">Thử thách trí tuệ nhân tạo</p>
+              </div>
+            </div>
+            <i data-feather="chevron-right" class="text-gray-400"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bảng trò chơi -->
+    <div id="game-board" class="hidden w-full max-w-sm sm:max-w-md mt-4 sm:mt-6">
+      <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+        <!-- Thanh trạng thái -->
+        <div class="gradient-bg p-3 sm:p-4 flex justify-between items-center text-white">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold" id="game-status">Lượt của Người chơi X</h2>
+            <p class="text-xs sm:text-sm opacity-90" id="game-mode-display">vs Người chơi</p>
+          </div>
+          <button onclick="resetGame()"
+            class="p-2 rounded-full bg-white bg-opacity-20 hover:bg-opacity-30 transition">
+            <i data-feather="refresh-cw"></i>
+          </button>
+        </div>
+
+        <!-- Lưới trò chơi -->
+        <div class="p-3 sm:p-4">
+          <div class="grid grid-cols-3 gap-2 sm:gap-3 aspect-square">
+            <!-- Ô tạo bằng JS -->
+          </div>
+        </div>
+
+        <!-- Thanh điểm -->
+        <div class="p-3 sm:p-4 bg-gray-50 flex justify-between items-center">
+          <div class="flex items-center space-x-2">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-indigo-100 flex items-center justify-center">
+              <span class="text-indigo-600 font-bold">X</span>
+            </div>
+            <span class="font-medium text-sm sm:text-base" id="player-x-score">0</span>
+          </div>
+
+          <div class="text-gray-500 text-xs sm:text-sm">
+            Ván <span id="current-round">1</span>
+          </div>
+
+          <div class="flex items-center space-x-2">
+            <span class="font-medium text-sm sm:text-base" id="player-o-score">0</span>
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-pink-100 flex items-center justify-center">
+              <span class="text-pink-600 font-bold">O</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Nút quay lại -->
+      <div class="mt-4 sm:mt-6 text-center">
+        <button onclick="backToMenu()"
+          class="flex items-center justify-center mx-auto px-4 sm:px-6 py-2 text-indigo-600 hover:text-indigo-800 transition text-sm sm:text-base">
+          <i data-feather="arrow-left" class="mr-2"></i>
+          Quay lại Menu
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal kết quả -->
+  <div id="result-modal"
+    class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 transition-opacity">
+    <div
+      class="bg-white rounded-xl shadow-xl w-80 max-w-sm p-6 text-center transform scale-90 opacity-0 transition-all duration-300"
+      id="result-content">
+      <h2 id="result-title" class="text-2xl font-bold mb-4">Kết quả</h2>
+      <p id="result-message" class="text-gray-700 mb-6">Người chơi X thắng!</p>
+      <div class="flex justify-center space-x-4">
+        <button onclick="resetGameAndCloseModal()"
+          class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Chơi lại</button>
+        <button onclick="backToMenuAndCloseModal()"
+          class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">Về Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="py-3 sm:py-4 text-center text-gray-500 text-xs sm:text-sm">
+    <p>© 2025 XO Game - KhanhNguyen</p>
+  </footer>
+
+  <script>
+    let currentPlayer = 'X';
+    let gameMode = '';
+    let gameActive = true;
+    let gameState = ['', '', '', '', '', '', '', '', ''];
+    let scores = { X: 0, O: 0 };
+    let round = 1;
+
+    const modeSelection = document.getElementById('mode-selection');
+    const gameBoard = document.getElementById('game-board');
+    const gameStatus = document.getElementById('game-status');
+    const gameModeDisplay = document.getElementById('game-mode-display');
+    const playerXScore = document.getElementById('player-x-score');
+    const playerOScore = document.getElementById('player-o-score');
+    const currentRound = document.getElementById('current-round');
+
+    const resultModal = document.getElementById('result-modal');
+    const resultContent = document.getElementById('result-content');
+    const resultTitle = document.getElementById('result-title');
+    const resultMessage = document.getElementById('result-message');
+
+    function startGame(mode) {
+      gameMode = mode;
+      modeSelection.classList.add('hidden');
+      gameBoard.classList.remove('hidden');
+      gameModeDisplay.textContent = mode === 'player' ? 'vs Người chơi' : 'vs Máy tính';
+      initGameBoard();
+    }
+
+    function initGameBoard() {
+      const grid = gameBoard.querySelector('.grid');
+      grid.innerHTML = '';
+      for (let i = 0; i < 9; i++) {
+        const cell = document.createElement('div');
+        cell.classList.add('game-cell', 'bg-gray-50', 'rounded-lg', 'flex', 'items-center', 'justify-center',
+          'text-3xl', 'sm:text-4xl', 'font-bold', 'cursor-pointer', 'aspect-square');
+        cell.setAttribute('data-index', i);
+        cell.addEventListener('click', () => handleCellClick(i));
+        grid.appendChild(cell);
+      }
+      currentPlayer = 'X';
+      gameActive = true;
+      gameState = ['', '', '', '', '', '', '', '', ''];
+      updateGameStatus();
+    }
+
+    function handleCellClick(index) {
+      if (!gameActive || gameState[index] !== '') return;
+      gameState[index] = currentPlayer;
+      const cell = gameBoard.querySelector(`[data-index="${index}"]`);
+      if (currentPlayer === 'X') {
+        cell.innerHTML = '<span class="text-indigo-600">X</span>';
+        cell.classList.add('pulse-animation');
+      } else {
+        cell.innerHTML = '<span class="text-pink-600">O</span>';
+        cell.classList.add('pulse-animation');
+      }
+      checkGameResult();
+      if (gameMode === 'computer' && gameActive && currentPlayer === 'O') {
+        setTimeout(computerMove, 500);
+      }
+    }
+
+    function computerMove() {
+      const emptyCells = gameState.map((c, i) => c === '' ? i : null).filter(v => v !== null);
+      if (emptyCells.length > 0) {
+        const randomIndex = Math.floor(Math.random() * emptyCells.length);
+        handleCellClick(emptyCells[randomIndex]);
+      }
+    }
+
+    function checkGameResult() {
+      const winningConditions = [
+        [0, 1, 2], [3, 4, 5], [6, 7, 8],
+        [0, 3, 6], [1, 4, 7], [2, 5, 8],
+        [0, 4, 8], [2, 4, 6]
+      ];
+      let roundWon = false;
+      let winningCells = [];
+
+      for (let [a, b, c] of winningConditions) {
+        if (gameState[a] && gameState[a] === gameState[b] && gameState[a] === gameState[c]) {
+          roundWon = true;
+          winningCells = [a, b, c];
+          break;
+        }
+      }
+
+      if (roundWon) {
+        gameActive = false;
+        scores[currentPlayer]++;
+        updateScores();
+        highlightWinningCells(winningCells);
+
+        resultTitle.textContent = "🎉 Chiến thắng!";
+        resultMessage.innerHTML = `Người chơi <span class="text-${currentPlayer === 'X' ? 'indigo' : 'pink'}-600">${currentPlayer}</span> đã thắng ván này!`;
+        showResultModal();
+        return;
+      }
+
+      if (!gameState.includes('')) {
+        gameActive = false;
+        resultTitle.textContent = "😐 Hòa!";
+        resultMessage.textContent = "Không có ai thắng trong ván này.";
+        showResultModal();
+        return;
+      }
+
+      currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+      updateGameStatus();
+    }
+
+    function highlightWinningCells(cells) {
+      cells.forEach(index => {
+        const cell = gameBoard.querySelector(`[data-index="${index}"]`);
+        cell.classList.add('winner-cell');
+      });
+    }
+
+    function updateGameStatus() {
+      gameStatus.innerHTML = `Lượt của <span class="text-${currentPlayer === 'X' ? 'indigo' : 'pink'}-600">${currentPlayer}</span>`;
+    }
+
+    function updateScores() {
+      playerXScore.textContent = scores.X;
+      playerOScore.textContent = scores.O;
+      currentRound.textContent = round;
+    }
+
+    function resetGame() {
+      round++;
+      initGameBoard();
+    }
+
+    function resetGameAndCloseModal() {
+      closeResultModal();
+      resetGame();
+    }
+
+    function backToMenu() {
+      gameBoard.classList.add('hidden');
+      modeSelection.classList.remove('hidden');
+      scores = { X: 0, O: 0 };
+      round = 1;
+      updateScores();
+    }
+
+    function backToMenuAndCloseModal() {
+      closeResultModal();
+      backToMenu();
+    }
+
+    function showResultModal() {
+      resultModal.classList.remove("hidden");
+      setTimeout(() => {
+        resultContent.classList.remove("opacity-0", "scale-90");
+        resultContent.classList.add("opacity-100", "scale-100");
+      }, 10);
+    }
+
+    function closeResultModal() {
+      resultContent.classList.remove("opacity-100", "scale-100");
+      resultContent.classList.add("opacity-0", "scale-90");
+      setTimeout(() => {
+        resultModal.classList.add("hidden");
+      }, 300);
+    }
+
+    feather.replace();
+  </script>
+</body>
+
+</html>
